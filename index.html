@@ -985,6 +985,19 @@ const LOOOP = {
   shikoku:{tb6:643.50,tbx:214.50,cc:148.54,pb:700.70,ccP:69.65,chk:true},
   kyushu:{tb:227.38,cc:209.49,pb:770.91,ccP:127.37,chk:false}
 };
+// PinTでんき（2026年12月請求分までの単価・税込）。電力量料金は一律単価。動力は夏季／その他季
+const F3=t=>[t,t,t];
+const PINT = {
+  hokkaido:{lamp:L3(479.60,F3(46.86),280),power:PW(1520.20,32.69,32.69)},
+  tohoku:{lamp:L3(401.33,F3(42.47)),power:PW(1432.03,31.84,30.39)},
+  kanto:{lamp:L3(349.99,F3(41.17)),power:PW(1227.06,32.27,30.71)},
+  chubu:{lamp:L3(398.52,F3(27.48)),power:PW(1306.70,17.67,16.12)},
+  hokuriku:{lamp:L3(217.80,F3(38.91)),power:PW(1166.00,27.42,27.42)},
+  kansai:{lampA:LA(603.41,15,F3(28.17)),lamp:L3(603.41,F3(28.17)),power:PW(1186.45,15.36,13.88)},
+  chugoku:{lampA:LA(704.42,15,F3(45.38)),lamp:L3(704.42,F3(45.38)),power:PW(1193.41,30.07,27.53)},
+  shikoku:{lampA:LA(846.95,11,F3(42.02)),lamp:L3(846.95,F3(42.02)),power:PW(1253.71,28.64,27.20)},
+  kyushu:{lamp:L3(402.76,F3(25.55)),power:PW(1157.84,18.41,16.72)}
+};
 const TM_NOTE = "公式サイトの単価（全エリア・税込）。電力調達調整費＝エリアプライス×1.15÷(1−損失率)×1.1 を還元基準6.0円・追加請求基準9.0円と比べて自動計算。容量拠出金相当額154円/kW（2026年度）。動力は負荷率割引（基本料金10%／8%）と使用量による2段階単価を反映";
 const TPL_PLAN = (n,extra) => [Object.assign({id:"tpl",n:n||"標準プラン（明細の単価を入力）",note:TPL_NOTE},extra||{})];
 const RAKUTEN_S = {hokkaido:44.67,tohoku:39.24,kanto:38.00,chubu:39.65,hokuriku:36.10,kansai:35.28,chugoku:39.89,shikoku:37.74,kyushu:39.70};
@@ -1020,6 +1033,9 @@ const CO = [
   {n:"Japan電力（ジャパン電力）",a:"ジャパン電力 じゃぱんでんりょく japan",cat:"新電力",plans:[
     {id:"kurashi",n:"くらしプラン（基本料金0円）",note:"基本料金0円、〜400kWh 30円・400kWh超 29円、容量拠出金相当額477円/契約（税込）。独自燃調（市場価格連動）は明細の単価を入力。新規受付終了プラン。",flat:{all:[30,29,29]},b:[400,400],fixed:477,adjLabel:"独自燃料費調整額",fuel:"none"},
     ...TPL_PLAN("ビジネス／動力プラン（明細の単価を入力）")]},
+  {n:"PinTでんき",a:"ぴんと ピント pint PinT ぴんとでんき",cat:"新電力",plans:[
+    {id:"pint",n:"PinTでんきB・C（関西・中国・四国はA・B）／動力",rates:PINT,fuel:"kfree",
+     note:"公式サイトの2026年12月請求分までの単価（税込）。電力量料金は使用量にかかわらず一律。燃料費調整は地域電力の単価を上限なしで適用（関西エリアは関西電力の自由料金の単価を自動で使用）。関西・中国・四国の従量電灯B相当（1kVAあたり）は最低料金と同じ単価で仮置き（要確認）。PinTポイント還元は含まず"}]},
   {n:"地域創生電気",a:"ちいきそうせい 地域創生 地域創生ホールディングス",cat:"新電力",plans:[
     {id:"cs_s",n:"シンプルプラン系（シンプル／シンプルオフィス・店舗サポート等）",rates:CS_S,...PALLIKE,note:"公式サイトの法人向け単価（全エリア）。"+CS_NOTE},
     {id:"cs_b",n:"ビジネスプラン系（ビジネス／従量オフィス・店舗サポート等）",rates:CS_B,...PALLIKE,note:"公式サイトの法人向け単価（全エリア）。"+CS_NOTE}]},
@@ -1203,6 +1219,7 @@ function calcCur(r){
     bf=r.unit==="A"?`${cap}A（10Aあたり ${fu(n(R.u))}円）`:`${cap}${r.unit} × ${fu(n(R.u))}円`;
     tiers=tierCalc(kwh,[n(R.b1),n(R.b2)],[n(R.t1),n(R.t2),n(R.t3)]);
   }
+  if(tiers.length===3 && !PL.looop && tiers.every(x=>x.r===tiers[0].r)){ const q=tiers.reduce((a,x)=>a+x.q,0); tiers=[{q,r:tiers[0].r,v:t2(q*tiers[0].r),label:`一律単価${CUR.kind==="lampA"?`（${n(R.ak)}kWh超の分）`:""}`}]; }
   if(tiers.length===3 && !PL.looop){ const lo=CUR.kind==="lampA"?n(R.ak):0, b1=n(R.b1), b2=n(R.b2);
     const rg=[`${lo?lo+"〜":"〜"}${b1}kWh`, b1===b2?"":`${b1}〜${b2}kWh`, `${b2}kWh超`];
     tiers.forEach((x,i)=>x.label=`第${i+1}段階${rg[i]?`（${rg[i]}）`:""}`); }
